@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import * as authController from '../controllers/authController';
 import { authenticate } from '../middleware/auth';
+import {
+  authLoginRateLimit,
+  authRefreshRateLimit,
+} from '../middleware/rateLimit';
 
 const router = Router();
 
@@ -57,7 +61,7 @@ const router = Router();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post('/login', authController.login);
+router.post('/login', authLoginRateLimit, authController.login);
 
 /**
  * @swagger
@@ -155,7 +159,7 @@ router.get('/me', authenticate, authController.getMe);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post('/refresh', authController.refreshToken);
+router.post('/refresh', authRefreshRateLimit, authController.refreshToken);
 
 /**
  * @swagger
