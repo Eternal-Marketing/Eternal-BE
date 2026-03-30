@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import Logger from '../utils/logger';
+import { redactSensitiveData } from '../utils/redact';
 
 /**
  * 요청 로깅 미들웨어
@@ -25,8 +26,8 @@ export const requestLogger = (
       Logger.debug('Request Details', {
         method,
         path: originalUrl,
-        query: req.query,
-        body: method !== 'GET' ? req.body : undefined,
+        query: redactSensitiveData(req.query),
+        body: method !== 'GET' ? redactSensitiveData(req.body) : undefined,
         headers: {
           'user-agent': req.get('user-agent'),
           'content-type': req.get('content-type'),
