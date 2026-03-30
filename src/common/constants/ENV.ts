@@ -7,6 +7,19 @@ const ENV = {
   Port: Number(process.env.PORT) || 3000,
   NodeEnv: process.env.NODE_ENV || 'development',
   BaseUrl: process.env.BASE_URL || 'http://localhost:3000',
+  EnableSwagger: process.env.ENABLE_SWAGGER === 'true',
+  SwaggerUser: process.env.SWAGGER_USER || '',
+  SwaggerPassword: process.env.SWAGGER_PASSWORD || '',
+  AuthLoginRateLimitWindowMs: Number(
+    process.env.AUTH_LOGIN_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000
+  ),
+  AuthLoginRateLimitMax: Number(process.env.AUTH_LOGIN_RATE_LIMIT_MAX || 10),
+  AuthRefreshRateLimitWindowMs: Number(
+    process.env.AUTH_REFRESH_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000
+  ),
+  AuthRefreshRateLimitMax: Number(
+    process.env.AUTH_REFRESH_RATE_LIMIT_MAX || 30
+  ),
 
   // Database
   DbName: process.env.DB_NAME || process.env.DATABASE_NAME || '',

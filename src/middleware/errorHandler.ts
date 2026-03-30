@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import Logger from '../utils/logger';
 import ENV from '../common/constants/ENV';
+import { redactSensitiveData } from '../utils/redact';
 
 export interface AppError extends Error {
   statusCode?: number;
@@ -33,9 +34,9 @@ export const errorHandler = (
     Logger.debug('Error Request Details', {
       method: req.method,
       path: req.originalUrl,
-      query: req.query,
-      body: req.body,
-      headers: req.headers,
+      query: redactSensitiveData(req.query),
+      body: redactSensitiveData(req.body),
+      headers: redactSensitiveData(req.headers),
     });
   }
 

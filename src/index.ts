@@ -1,10 +1,11 @@
-import express, { Express } from 'express';
+import express, { Express, RequestHandler } from 'express';
 import cors from 'cors';
 import path from 'path';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './config/swagger';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
+import { protectSwaggerDocs } from './middleware/swaggerAuth';
 import { healthRouter } from './routes/health';
 import { authRouter } from './routes/auth';
 import { columnRouter } from './routes/columns';
@@ -24,6 +25,10 @@ import ENV from './common/constants/ENV';
 const app: Express = express();
 const PORT = ENV.Port;
 const UPLOAD_DIR = ENV.UploadDir;
+const IS_PRODUCTION = ENV.NodeEnv === 'production';
+const SHOULD_EXPOSE_SWAGGER = !IS_PRODUCTION || ENV.EnableSwagger;
+
+app.disable('x-powered-by');
 
 // Middleware
 app.use(
@@ -39,14 +44,21 @@ app.use(express.urlencoded({ extended: true }));
 app.use(requestLogger);
 
 // Swagger UI
-app.use(
-  '/api-docs',
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, {
-    customCss: '.swagger-ui .topbar { display: none }',
-    customSiteTitle: 'Eternal Backend API Documentation',
-  })
-);
+if (SHOULD_EXPOSE_SWAGGER) {
+  const swaggerGuards: RequestHandler[] = IS_PRODUCTION
+    ? [protectSwaggerDocs]
+    : [];
+
+  app.use(
+    '/api-docs',
+    ...swaggerGuards,
+    swaggerUi.serve,
+    swaggerUi.setup(swaggerSpec, {
+      customCss: '.swagger-ui .topbar { display: none }',
+      customSiteTitle: 'Eternal Backend API Documentation',
+    })
+  );
+}
 
 // Serve uploaded files statically
 app.use(`/${UPLOAD_DIR}`, express.static(path.join(process.cwd(), UPLOAD_DIR)));
@@ -79,7 +91,7 @@ app.get('/', (_req, res) => {
   res.json({
     message: 'Eternal Backend API',
     version: '1.0.0',
-    docs: '/api-docs',
+    ...(SHOULD_EXPOSE_SWAGGER && { docs: '/api-docs' }),
     endpoints: {
       health: '/health',
       auth: '/api/auth',
@@ -91,6 +103,7 @@ app.get('/', (_req, res) => {
       stats: '/api/stats',
       settings: '/api/settings',
       notifications: '/api/notifications',
+      ...(SHOULD_EXPOSE_SWAGGER && { docs: '/api-docs' }),
     },
   });
 });
@@ -134,7 +147,11 @@ async function startServer() {
       console.log(`🚀 Server is running on http://localhost:${PORT}`);
       console.log(`📝 Environment: ${ENV.NodeEnv}`);
       console.log(`📁 Upload directory: ${UPLOAD_DIR}`);
-      console.log(`📚 API Documentation: http://localhost:${PORT}/api-docs`);
+      if (SHOULD_EXPOSE_SWAGGER) {
+        console.log(`📚 API Documentation: http://localhost:${PORT}/api-docs`);
+      } else {
+        console.log('📚 API Documentation: disabled');
+      }
     });
   } catch (error) {
     console.error('Failed to start server:', error);
